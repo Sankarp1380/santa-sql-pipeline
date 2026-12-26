@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NorthPole BI — Interactive Santa SQL Dashboard</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --bg-sidebar: #091122;
+      --card: #0e182e;
+      --card-2: #14213d;
+      --card-hover: #19294a;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
+      --text-dim: #cbd5e1;
+      --muted: #8294b3;
+      --ruby: #f43f5e;
+      --ruby-soft: rgba(244, 63, 94, 0.15);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.15);
+      --ice: #38bdf8;
+      --ice-soft: rgba(56, 189, 248, 0.15);
+      --mint: #10b981;
+      --mint-soft: rgba(16, 185, 129, 0.15);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+      --sidebar-w: 256px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(900px 480px at 90% 0%, rgba(56, 189, 248, 0.09), transparent 60%),
+        radial-gradient(700px 420px at 15% 100%, rgba(244, 63, 94, 0.07), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* App Shell */
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 40;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 10px;
+    }
+    .logo-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--ruby), #b91c1c);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(244, 63, 94, 0.35);
+      flex-shrink: 0;
+    }
+    .logo-text strong { display: block; font-size: 0.96rem; letter-spacing: -0.01em; }
+    .logo-text span { display: block; font-size: 0.72rem; color: var(--muted); }
+
+    .nav-group-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0 12px;
+      margin-bottom: 6px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 10px 12px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(56, 189, 248, 0.04));
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-left svg { width: 17px; height: 17px; opacity: 0.88; flex-shrink: 0; }
+    .nav-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      min-width: 22px;
+      text-align: center;
+    }
+    .nav-badge.red { background: var(--ruby-soft); color: #fda4af; }
+    .nav-badge.gold { background: var(--gold-soft); color: #fcd34d; }
+    .nav-badge.mint { background: var(--mint-soft); color: #6ee7b7; }
+
+    /* Sidebar Simulator Box */
+    .sim-box {
+      margin-top: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sim-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ice);
+    }
+    .sim-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .sim-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--ice);
+      cursor: pointer;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .switch-row input { accent-color: var(--mint); width: 16px; height: 16px; cursor: pointer; }
+
+    /* Main Content */
+    .main {
+      padding: 22px 26px 56px;
+      min-width: 0;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .topbar h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .topbar p { font-size: 0.86rem; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--card-hover); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--mint), #059669);
+      border-color: rgba(110, 231, 183, 0.4);
+      color: #022c22;
+    }
+    .btn-ice {
+      background: linear-gradient(135deg, var(--ice), #0284c7);
+      border-color: rgba(125, 211, 252, 0.45);
+      color: #082f49;
+    }
+    .btn-danger-sm {
+      background: var(--ruby-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-8 { grid-column: span 8; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+
+    @media (max-width: 1120px) {
+      .col-8, .col-7, .col-6, .col-5, .col-4 { grid-column: span 12; }
+      .col-3 { grid-column: span 6; }
+    }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .col-3 { grid-column: span 12; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .card-head h2, .card-head h3 { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; }
+    .card-head p { font-size: 0.82rem; color: var(--muted); }
+
+    /* Hero Card */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      padding: 28px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #091224;
+    }
+    .hero-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+      opacity: 0.92;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(5, 10, 20, 0.95) 0%, rgba(5, 10, 20, 0.82) 48%, rgba(5, 10, 20, 0.18) 100%);
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      margin-bottom: 10px;
+    }
+    .hero-inner h2 { font-size: 1.7rem; font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
+    .hero-inner p { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 16px; }
+
+    /* KPI Tiles */
+    .kpi {
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: var(--ice);
+      opacity: 0.85;
+    }
+    .kpi.mint::after { background: var(--mint); }
+    .kpi.ruby::after { background: var(--ruby); }
+    .kpi.gold::after { background: var(--gold); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 1.95rem; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.mint { background: var(--mint-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge.gold { background: var(--gold-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge.ruby { background: var(--ruby-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge.ice { background: var(--ice-soft); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+    /* Step Pills in Pipeline View */
+    .step-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-pill {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text-dim);
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .step-pill:hover { border-color: rgba(148, 163, 184, 0.4); color: var(--text); }
+    .step-pill.active {
+      background: var(--ice-soft);
+      border-color: var(--ice);
+      color: #e0f2fe;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+
+    /* Tables */
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .table-tools input[type="text"],
+    .goal-form input,
+    .goal-form select {
+      font: inherit;
+      font-size: 0.85rem;
+      background: #060b16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+    .table-tools input:focus,
+    .goal-form input:focus,
+    .goal-form select:focus {
+      outline: none;
+      border-color: var(--ice);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(5, 10, 20, 0.45);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      background: rgba(14, 24, 46, 0.92);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(56, 189, 248, 0.045); }
+
+    /* SQL Box */
+    pre.sql {
+      background: #050914;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 12px;
+      padding: 15px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.79rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+    .kw { color: #7dd3fc; font-weight: 700; }
+    .str { color: #6ee7b7; }
+    .num { color: #fcd34d; }
+    .cm { color: #64748b; font-style: italic; }
+
+    /* Donut & Bars */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-top: 6px;
+    }
+    .legend { display: flex; flex-direction: column; gap: 10px; font-size: 0.86rem; }
+    .legend-item { display: flex; align-items: center; gap: 9px; }
+    .dot { width: 11px; height: 11px; border-radius: 3px; }
+
+    .bars { display: flex; flex-direction: column; gap: 12px; }
+    .bar-row { display: grid; grid-template-columns: 105px 1fr 48px; align-items: center; gap: 12px; font-size: 0.84rem; }
+    .bar-track { height: 12px; background: #060b16; border-radius: 999px; border: 1px solid var(--border); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    .stock-chart { display: flex; flex-direction: column; gap: 14px; }
+    .stock-item-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 5px; }
+    .dual-track { display: flex; flex-direction: column; gap: 4px; }
+    .mini-bar { height: 9px; border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Goals Form */
+    .goal-form {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 0.7fr auto;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .goal-form { grid-template-columns: 1fr 1fr; } }
+
+    .goal-spotlight {
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: linear-gradient(125deg, rgba(244, 63, 94, 0.16), rgba(245, 158, 11, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    /* Spotlight Ring for Tour */
+    .spotlight {
+      outline: 2px solid var(--ice);
+      outline-offset: 6px;
+      box-shadow: 0 0 0 9px rgba(56, 189, 248, 0.12), var(--shadow) !important;
+      border-radius: 18px;
+    }
+
+    /* Floating Intro Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 16, 0.78);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: opacity 0.22s ease;
+    }
+    .modal-bg.hidden { opacity: 0; pointer-events: none; }
+    .modal {
+      width: min(650px, 100%);
+      background: #0d162a;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
+    }
+    .modal-img {
+      height: 215px;
+      background: url("santa_hero.jpg") center/cover no-repeat;
+      position: relative;
+    }
+    .modal-img::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(13, 22, 42, 0.08), #0d162a 98%);
+    }
+    .modal-body { padding: 6px 26px 24px; }
+    .modal-body h2 { font-size: 1.48rem; font-weight: 800; margin-bottom: 6px; }
+    .modal-body p { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 16px; }
+    .modal-features {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 600px) { .modal-features { grid-template-columns: 1fr; } }
+    .mf {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 0.8rem;
+    }
+    .mf strong { display: block; margin-bottom: 2px; }
+    .mf span { color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+    /* Floating Guided Tour Card */
+    .tour-card {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: min(350px, calc(100vw - 32px));
+      z-index: 90;
+      background: rgba(11, 20, 38, 0.96);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+    .tour-card.show { display: block; animation: fadeIn 0.2s ease; }
+    .tour-card .tl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ice); margin-bottom: 3px; }
+    .tour-card h4 { font-size: 0.98rem; margin-bottom: 4px; }
+    .tour-card p { font-size: 0.83rem; color: var(--text-dim); margin-bottom: 12px; }
+    .tour-btns { display: flex; justify-content: space-between; align-items: center; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(18px);
+      background: #0f172a;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebarNav">
+      <div class="logo">
+        <div class="logo-mark">NP</div>
+        <div class="logo-text">
+          <strong>NorthPole BI</strong>
+          <span>santa_db • MySQL 8.0</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Analytics Views</div>
+        <div class="nav-list">
+          <button class="nav-btn active" data-view="overview">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              Overview
+            </span>
+          </button>
+          <button class="nav-btn" data-view="pipeline">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              Pipeline Studio
+            </span>
+            <span class="nav-badge gold" id="badgeAddr">1</span>
+          </button>
+          <button class="nav-btn" data-view="cities">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              City Analytics
+            </span>
+          </button>
+          <button class="nav-btn" data-view="inventory">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              Inventory Control
+            </span>
+            <span class="nav-badge red" id="badgeStock">1</span>
+          </button>
+          <button class="nav-btn" data-view="goals">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+              2027 Goals
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live What-If Simulator -->
+      <div class="sim-box" id="simBox">
+        <div class="sim-title">Live SQL Simulator</div>
+        <div class="sim-row">
+          <label for="scoreSlider">
+            <span>Nice Score ≥</span>
+            <strong id="scoreVal">70</strong>
+          </label>
+          <input type="range" id="scoreSlider" min="30" max="95" step="5" value="70" />
+        </div>
+        <div class="sim-row">
+          <label for="bikeSlider">
+            <span>Bicycle Stock</span>
+            <strong id="bikeVal">1</strong>
+          </label>
+          <input type="range" id="bikeSlider" min="0" max="6" step="1" value="1" />
+        </div>
+        <label class="switch-row" for="addrToggle">
+          <span>Add Lucas's Address</span>
+          <input type="checkbox" id="addrToggle" />
+        </label>
+        <button class="btn btn-primary" id="quickFixBtn" style="width:100%; justify-content:center;">Apply Recommended Fixes</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="pageHeading">Executive Overview</h1>
+          <p id="pageSub">Real-time health of Santa's wish-list pipeline and sleigh inventory.</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn" id="openIntroBtn">Intro Window</button>
+          <button class="btn btn-ice" id="startTourBtn">Guided Tour</button>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="bento">
+          <div class="col-12">
+            <div class="hero-card" id="heroSpot">
+              <img src="santa_hero.jpg" alt="Santa Claus North Pole analytics command center" />
+              <div class="hero-inner">
+                <span class="eyebrow">Live Command Center • MySQL 8.0</span>
+                <h2>Millions of wish lists. One night. Zero duplicates.</h2>
+                <p>Use the live simulator on the left to adjust the <strong>Nice Score threshold</strong>, restock <strong>Bicycles</strong>, and add <strong>Lucas's address</strong>—every chart and SQL query updates instantly.</p>
+                <div style="display:flex; gap:9px; flex-wrap:wrap;">
+                  <button class="btn btn-ice" data-jump="pipeline">Open Pipeline Studio</button>
+                  <button class="btn" data-jump="goals">Inspect 2027 Goals</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-3 card kpi" id="kpi1"></div>
+          <div class="col-3 card kpi gold" id="kpi2"></div>
+          <div class="col-3 card kpi" id="kpi3"></div>
+          <div class="col-3 card kpi" id="kpi4"></div>
+
+          <div class="col-5 card">
+            <div class="card-head">
+              <div>
+                <h3>Naughty vs. Nice Split</h3>
+                <p>Dynamically reacts to the Nice Score slider.</p>
+              </div>
+              <span class="badge ice" id="donutThresholdBadge">≥ 70</span>
+            </div>
+            <div class="donut-wrap" id="donutChart"></div>
+          </div>
+
+          <div class="col-7 card">
+            <div class="card-head">
+              <div>
+                <h3>Stock vs. Demand Health</h3>
+                <p>Live comparison of warehouse quantity vs. Nice-list demand.</p>
+              </div>
+              <button class="btn" data-jump="inventory" style="padding:5px 10px; font-size:0.78rem;">Manage Stock</button>
+            </div>
+            <div class="stock-chart" id="overviewStockChart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PIPELINE STUDIO -->
+      <section class="view" id="view-pipeline">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="step-tabs" id="stepTabs"></div>
+          <div class="bento">
+            <div class="col-7">
+              <div class="card-head">
+                <div>
+                  <h3 id="pipeTitle"></h3>
+                  <p id="pipeDesc"></p>
+                </div>
+                <span class="badge ice" id="pipeCount">0 rows</span>
+              </div>
+              <div class="table-tools">
+                <input type="text" id="pipeSearch" placeholder="Filter table rows..." style="flex:1; min-width:160px;" />
+                <button class="btn" id="exportPipeBtn">Export CSV</button>
+              </div>
+              <div class="table-wrap" id="pipeTable"></div>
+            </div>
+            <div class="col-5">
+              <div class="card-head">
+                <div>
+                  <h3>Live MySQL 8.0 Query</h3>
+                  <p>Updates automatically with simulator values.</p>
+                </div>
+                <button class="btn" id="copyPipeSql" style="padding:5px 10px; font-size:0.78rem;">Copy SQL</button>
+              </div>
+              <pre class="sql" id="pipeSql"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CITY ANALYTICS -->
+      <section class="view" id="view-cities">
+        <div class="bento">
+          <div class="col-6 card">
+            <div class="card-head">
+              <div>
+                <h3>Gifts by City (GROUP BY)</h3>
+                <p>Distribution of Nice-list deliveries for sleigh routing.</p>
+              </div>
+              <button class="btn" id="exportCityBtn" style="padding:5px 10px; font-size:0.78rem;">Export CSV</button>
+            </div>
+            <div class="bars" id="cityBars"></div>
+          </div>
+          <div class="col-6 card">
+            <div class="card-head">
+              <div>
+                <h3>City Summary Table</h3>
+                <p>Matched against <code>addresses</code> using <code>LEFT JOIN</code>.</p>
+              </div>
+            </div>
+            <div class="table-wrap" id="cityTable"></div>
+          </div>
+          <div class="col-12 card">
+            <div class="card-head">
+              <div>
+                <h3>Delivery Manifest</h3>
+                <p>Every Nice child with assigned gift and destination.</p>
+              </div>
+            </div>
+            <div class="table-wrap" id="manifestTable"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: INVENTORY CONTROL -->
+      <section class="view" id="view-inventory">
+        <div class="bento">
+          <div class="col-12 card">
+            <div class="card-head">
+              <div>
+                <h3>Warehouse Stock &amp; Alert Matrix</h3>
+                <p>Adjust Bicycle stock with the sidebar slider or apply recommended fixes.</p>
+              </div>
+              <button class="btn" id="exportInvBtn">Export CSV</button>
+            </div>
+            <div class="table-wrap" id="invTable"></div>
+          </div>
+          <div class="col-6 card">
+            <div class="card-head">
+              <div>
+                <h3>Demand vs. Available Stock</h3>
+                <p>Visual gap analysis by gift category.</p>
+              </div>
+            </div>
+            <div class="stock-chart" id="invStockChart"></div>
+          </div>
+          <div class="col-6 card">
+            <div class="card-head">
+              <div>
+                <h3>Fix Script (MySQL)</h3>
+                <p>Exact SQL that clears the missing address and shortage.</p>
+              </div>
+            </div>
+            <pre class="sql" id="fixSql"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: 2027 GOALS -->
+      <section class="view" id="view-goals">
+        <div class="card">
+          <div class="goal-spotlight" id="goalWinner"></div>
+          <form class="goal-form" id="goalForm">
+            <input type="text" id="goalSkill" placeholder="Skill name (e.g. Power BI)" required maxlength="60" />
+            <select id="goalStatus">
+              <option value="postponed">postponed</option>
+              <option value="in_progress">in_progress</option>
+              <option value="completed">completed</option>
+            </select>
+            <input type="number" id="goalCount" min="0" max="999" value="2" required />
+            <button type="submit" class="btn btn-primary">Add Goal</button>
+          </form>
+          <div class="bento">
+            <div class="col-7">
+              <div class="table-wrap" id="goalsTable"></div>
+            </div>
+            <div class="col-5">
+              <pre class="sql" id="goalsSql"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Intro Window -->
+  <div class="modal-bg" id="introModal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="modal">
+      <div class="modal-img"></div>
+      <div class="modal-body">
+        <span class="eyebrow">Welcome to NorthPole BI</span>
+        <h2 id="introTitle">Santa's Interactive SQL Dashboard</h2>
+        <p>A professional multi-view analytics app built from your MySQL <code>santa_db</code> project—with live what-if sliders, CSV export, and interactive charts.</p>
+        <div class="modal-features">
+          <div class="mf">
+            <strong>5-View Workspace</strong>
+            <span>Switch between Overview, Pipeline Studio, Cities, Inventory, and Goals.</span>
+          </div>
+          <div class="mf">
+            <strong>Live SQL Simulator</strong>
+            <span>Drag sliders to test Nice Score rules and restock Bicycles live.</span>
+          </div>
+          <div class="mf">
+            <strong>Guided Tour</strong>
+            <span>Floating spotlight windows highlight every section of the app.</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="closeIntroBtn">Enter Dashboard</button>
+          <button class="btn btn-ice" id="introTourBtn">Start Guided Tour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Guided Tour Coachmark -->
+  <aside class="tour-card" id="tourCard" aria-live="polite">
+    <div class="tl" id="tourLabel">Step 1 of 4</div>
+    <h4 id="tourTitle">Title</h4>
+    <p id="tourText">Text</p>
+    <div class="tour-btns">
+      <button class="btn" id="tourClose" style="padding:5px 10px; font-size:0.76rem;">Close</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn" id="tourPrev" style="padding:5px 10px; font-size:0.76rem;">Back</button>
+        <button class="btn btn-ice" id="tourNext" style="padding:5px 12px; font-size:0.76rem;">Next</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const BASE_WISHES = [
+      { request_id: 1, child_id: 101, gift_name: "Bicycle" },
+      { request_id: 2, child_id: 101, gift_name: "Bicycle" },
+      { request_id: 3, child_id: 102, gift_name: "LEGO Set" },
+      { request_id: 4, child_id: 103, gift_name: "Bicycle" },
+      { request_id: 5, child_id: 104, gift_name: "Board Game" },
+      { request_id: 6, child_id: 104, gift_name: "Board Game" },
+      { request_id: 7, child_id: 105, gift_name: "Skateboard" },
+      { request_id: 8, child_id: 106, gift_name: "LEGO Set" },
+      { request_id: 9, child_id: 107, gift_name: "Bicycle" }
+    ];
+
+    const BASE_BEHAVIOR = [
+      { child_id: 101, child_name: "Maya", nice_score: 92 },
+      { child_id: 102, child_name: "Liam", nice_score: 85 },
+      { child_id: 103, child_name: "Noah", nice_score: 40 },
+      { child_id: 104, child_name: "Zoe", nice_score: 78 },
+      { child_id: 105, child_name: "Arjun", nice_score: 95 },
+      { child_id: 106, child_name: "Emma", nice_score: 55 },
+      { child_id: 107, child_name: "Lucas", nice_score: 88 }
+    ];
+
+    const BASE_ADDRESSES = [
+      { child_id: 101, street: "12 Maple St", city: "London" },
+      { child_id: 102, street: "45 Oak Ave", city: "London" },
+      { child_id: 103, street: "78 Pine Rd", city: "Tokyo" },
+      { child_id: 104, street: "9 River Ln", city: "New York" },
+      { child_id: 105, street: "21 Lake Dr", city: "Tokyo" },
+      { child_id: 106, street: "64 Hill St", city: "New York" }
+    ];
+
+    const BASE_INVENTORY = [
+      { gift_name: "Bicycle", stock_qty: 1 },
+      { gift_name: "LEGO Set", stock_qty: 5 },
+      { gift_name: "Board Game", stock_qty: 1 },
+      { gift_name: "Skateboard", stock_qty: 3 }
+    ];
+
+    const VIEW_META = {
+      overview: ["Executive Overview", "Real-time health of Santa's wish-list pipeline and sleigh inventory."],
+      pipeline: ["Pipeline Studio", "Inspect each SQL transformation step, filter rows, and export CSV."],
+      cities: ["City Analytics", "Geographic breakdown of Nice-list deliveries powered by GROUP BY."],
+      inventory: ["Inventory Control", "Track warehouse stock against live demand and resolve shortages."],
+      goals: ["2027 Goals Explorer", "Identify the single skill you keep postponing the most."]
+    };
+
+    const state = {
+      view: "overview",
+      pipeStep: 0,
+      pipeSearch: "",
+      niceThreshold: 70,
+      bikeStock: 1,
+      hasLucasAddr: false,
+      tourIdx: -1,
+      goals: [
+        { id: 1, skill: "SQL", status: "in_progress", times_postponed: 1 },
+        { id: 2, skill: "Python", status: "postponed", times_postponed: 3 },
+        { id: 3, skill: "Communication", status: "postponed", times_postponed: 5 },
+        { id: 4, skill: "Excel", status: "completed", times_postponed: 0 }
+      ]
+    };
+
+    // Safe HTML escaping to prevent rendering bugs / XSS from user-entered goal names
+    function esc(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1900);
+    }
+
+    function highlightSql(raw) {
+      const safe = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return safe.replace(
+        /(--.*$)|('[^']*')|\b(SELECT|DISTINCT|FROM|WHERE|JOIN|LEFT|ON|AS|CASE|WHEN|THEN|ELSE|END|GROUP|BY|ORDER|DESC|ASC|LIMIT|COUNT|COALESCE|WITH|INSERT|IGNORE|INTO|VALUES|UPDATE|SET|USE)\b|\b(\d+)\b/gm,
+        (m, cm, str, kw, num) => {
+          if (cm) return `<span class="cm">${cm}</span>`;
+          if (str) return `<span class="str">${str}</span>`;
+          if (kw) return `<span class="kw">${kw}</span>`;
+          if (num) return `<span class="num">${num}</span>`;
+          return m;
+        }
+      );
+    }
+
+    function exportCsv(filename, headers, rawRows) {
+      const csvLine = (arr) =>
+        arr.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",");
+      const content = [csvLine(headers), ...rawRows.map(csvLine)].join("\n");
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    // Derived SQL datasets
+    function getAddresses() {
+      return state.hasLucasAddr
+        ? [...BASE_ADDRESSES, { child_id: 107, street: "33 Snow Rd", city: "London" }]
+        : [...BASE_ADDRESSES];
+    }
+
+    function getInventory() {
+      return BASE_INVENTORY.map((i) =>
+        i.gift_name === "Bicycle" ? { ...i, stock_qty: state.bikeStock } : { ...i }
+      );
+    }
+
+    function getCleanWishes() {
+      const seen = new Set();
+      return BASE_WISHES.filter((w) => {
+        const key = `${w.child_id}|${w.gift_name}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).sort((a, b) => a.child_id - b.child_id);
+    }
+
+    function getClassified() {
+      return BASE_BEHAVIOR.map((b) => ({
+        ...b,
+        list_status: b.nice_score >= state.niceThreshold ? "Nice" : "Naughty"
+      })).sort((a, b) =>
+        b.list_status.localeCompare(a.list_status) || b.nice_score - a.nice_score
+      );
+    }
+
+    function getJoined() {
+      const clean = getCleanWishes();
+      const addrMap = new Map(getAddresses().map((a) => [a.child_id, a]));
+      const rows = [];
+      getClassified()
+        .filter((c) => c.list_status === "Nice")
+        .forEach((c) => {
+          const wishes = clean.filter((w) => w.child_id === c.child_id);
+          const addr = addrMap.get(c.child_id);
+          wishes.forEach((w) => {
+            rows.push({
+              child_id: c.child_id,
+              child_name: c.child_name,
+              gift_name: w.gift_name,
+              street: addr ? addr.street : "MISSING ADDRESS",
+              city: addr ? addr.city : "UNKNOWN"
+            });
+          });
+        });
+      return rows.sort((a, b) => a.city.localeCompare(b.city) || a.child_name.localeCompare(b.child_name));
+    }
+
+    function getCityCounts() {
+      const map = {};
+      getJoined().forEach((r) => { map[r.city] = (map[r.city] || 0) + 1; });
+      return Object.entries(map)
+        .map(([city, total_gifts]) => ({ city, total_gifts }))
+        .sort((a, b) => b.total_gifts - a.total_gifts);
+    }
+
+    function getInventoryHealth() {
+      const demand = {};
+      getJoined().forEach((r) => { demand[r.gift_name] = (demand[r.gift_name] || 0) + 1; });
+      return getInventory()
+        .map((i) => {
+          const gifts_needed = demand[i.gift_name] || 0;
+          const stock_balance = i.stock_qty - gifts_needed;
+          let status_alert = "OK";
+          if (i.stock_qty < gifts_needed) status_alert = "CRITICAL: Shortage";
+          else if (i.stock_qty === gifts_needed && gifts_needed > 0) status_alert = "WARNING: Zero buffer";
+          return { ...i, gifts_needed, stock_balance, status_alert };
+        })
+        .sort((a, b) => a.stock_balance - b.stock_balance);
+    }
+
+    function tableHtml(headers, rows) {
+      if (!rows.length) {
+        return `<div style="padding:18px; color:var(--muted); text-align:center; font-size:0.86rem;">No matching rows found.</div>`;
+      }
+      return `<table><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
+        .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+        .join("")}</tbody></table>`;
+    }
+
+    function stockBarsHtml(items) {
+      const maxVal = Math.max(1, ...items.flatMap((i) => [i.stock_qty, i.gifts_needed]));
+      return items.map((i) => {
+        const alertCls = i.status_alert.startsWith("CRITICAL") ? "ruby" : i.status_alert.startsWith("WARNING") ? "gold" : "mint";
+        const stockColor = alertCls === "ruby" ? "var(--ruby)" : alertCls === "gold" ? "var(--gold)" : "var(--mint)";
+        return `
+          <div>
+            <div class="stock-item-head">
+              <strong>${esc(i.gift_name)}</strong>
+              <span style="color:var(--muted); font-size:0.78rem;">Demand ${i.gifts_needed} • Stock ${i.stock_qty}</span>
+            </div>
+            <div class="dual-track">
+              <div class="bar-track" style="height:9px;"><div class="mini-bar" style="width:${(i.gifts_needed / maxVal) * 100}%; background:var(--ice);"></div></div>
+              <div class="bar-track" style="height:9px;"><div class="mini-bar" style="width:${(i.stock_qty / maxVal) * 100}%; background:${stockColor};"></div></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function getPipeSteps() {
+      const t = state.niceThreshold;
+      return [
+        {
+          label: "1. DISTINCT",
+          title: "Data Cleaning — Deduplicate Wish Lists",
+          desc: "Removes repeated wish-list requests so every child gets one clean entry per gift.",
+          sql: `-- Step 1: Data Cleaning\nSELECT DISTINCT child_id, gift_name\nFROM wish_lists\nORDER BY child_id;`,
+          headers: ["child_id", "gift_name"],
+          rawRows: getCleanWishes().map((r) => [r.child_id, r.gift_name]),
+          fmt: (r) => [r[0], esc(r[1])]
+        },
+        {
+          label: "2. CASE WHEN",
+          title: "Classify Naughty & Nice Lists",
+          desc: `Dynamic rule currently set to nice_score >= ${t}.`,
+          sql: `-- Step 2: CASE WHEN\nSELECT child_id, child_name, nice_score,\n  CASE\n    WHEN nice_score >= ${t} THEN 'Nice'\n    ELSE 'Naughty'\n  END AS list_status\nFROM behavior_log\nORDER BY list_status DESC, nice_score DESC;`,
+          headers: ["child_id", "child_name", "nice_score", "list_status"],
+          rawRows: getClassified().map((r) => [r.child_id, r.child_name, r.nice_score, r.list_status]),
+          fmt: (r) => [r[0], esc(r[1]), r[2], `<span class="badge ${r[3] === "Nice" ? "mint" : "ruby"}">${esc(r[3])}</span>`]
+        },
+        {
+          label: "3. LEFT JOIN",
+          title: "Match Children to Addresses",
+          desc: "Joins Nice kids with gifts and street addresses, highlighting missing locations.",
+          sql: `-- Step 3: LEFT JOIN\nSELECT c.child_id, c.child_name, w.gift_name,\n  COALESCE(a.street, 'MISSING ADDRESS') AS street,\n  COALESCE(a.city, 'UNKNOWN') AS city\nFROM classified_children AS c\nJOIN clean_wishes AS w ON c.child_id = w.child_id\nLEFT JOIN addresses AS a ON c.child_id = a.child_id\nWHERE c.list_status = 'Nice'\nORDER BY city, c.child_name;`,
+          headers: ["child_id", "child_name", "gift_name", "street", "city"],
+          rawRows: getJoined().map((r) => [r.child_id, r.child_name, r.gift_name, r.street, r.city]),
+          fmt: (r) => [
+            r[0], esc(r[1]), esc(r[2]),
+            r[3] === "MISSING ADDRESS" ? `<span class="badge ruby">${esc(r[3])}</span>` : esc(r[3]),
+            r[4] === "UNKNOWN" ? `<span class="badge gold">${esc(r[4])}</span>` : esc(r[4])
+          ]
+        },
+        {
+          label: "4. GROUP BY",
+          title: "Count Deliveries by City",
+          desc: "Aggregates gift demand per destination city for efficient sleigh routing.",
+          sql: `-- Step 4: GROUP BY\nSELECT COALESCE(a.city, 'UNKNOWN') AS city,\n  COUNT(*) AS total_gifts\nFROM clean_wishes AS w\nJOIN behavior_log AS b ON w.child_id = b.child_id\nLEFT JOIN addresses AS a ON w.child_id = a.child_id\nWHERE b.nice_score >= ${t}\nGROUP BY COALESCE(a.city, 'UNKNOWN')\nORDER BY total_gifts DESC;`,
+          headers: ["city", "total_gifts"],
+          rawRows: getCityCounts().map((r) => [r.city, r.total_gifts]),
+          fmt: (r) => [r[0] === "UNKNOWN" ? `<span class="badge gold">${esc(r[0])}</span>` : esc(r[0]), `<strong>${r[1]}</strong>`]
+        },
+        {
+          label: "5. DASHBOARD",
+          title: "Inventory Shortage Alert Query",
+          desc: "Calculates stock balance so elves can prioritize low-stock gifts before midnight.",
+          sql: `-- Step 5: Inventory Dashboard\nSELECT i.gift_name,\n  COALESCE(d.gifts_needed, 0) AS gifts_needed,\n  i.stock_qty,\n  i.stock_qty - COALESCE(d.gifts_needed, 0) AS stock_balance,\n  CASE\n    WHEN i.stock_qty < COALESCE(d.gifts_needed, 0) THEN 'CRITICAL: Shortage'\n    WHEN i.stock_qty = COALESCE(d.gifts_needed, 0) THEN 'WARNING: Zero buffer'\n    ELSE 'OK'\n  END AS status_alert\nFROM inventory AS i\nLEFT JOIN demand AS d ON i.gift_name = d.gift_name\nORDER BY stock_balance ASC;`,
+          headers: ["gift_name", "gifts_needed", "stock_qty", "stock_balance", "status_alert"],
+          rawRows: getInventoryHealth().map((r) => [r.gift_name, r.gifts_needed, r.stock_qty, r.stock_balance, r.status_alert]),
+          fmt: (r) => {
+            const cls = r[4].startsWith("CRITICAL") ? "ruby" : r[4].startsWith("WARNING") ? "gold" : "mint";
+            return [esc(r[0]), r[1], r[2], r[3], `<span class="badge ${cls}">${esc(r[4])}</span>`];
+          }
+        }
+      ];
+    }
+
+    let lastPipeExport = { headers: [], rows: [] };
+    let lastPipeSql = "";
+
+    function render() {
+      // Sync Simulator UI
+      document.getElementById("scoreSlider").value = state.niceThreshold;
+      document.getElementById("scoreVal").textContent = state.niceThreshold;
+      document.getElementById("bikeSlider").value = state.bikeStock;
+      document.getElementById("bikeVal").textContent = state.bikeStock;
+      document.getElementById("addrToggle").checked = state.hasLucasAddr;
+
+      // Active View & Nav
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${state.view}`));
+      document.getElementById("pageHeading").textContent = VIEW_META[state.view][0];
+      document.getElementById("pageSub").textContent = VIEW_META[state.view][1];
+
+      // Core Metrics
+      const clean = getCleanWishes();
+      const dupesRemoved = BASE_WISHES.length - clean.length;
+      const classified = getClassified();
+      const niceCount = classified.filter((c) => c.list_status === "Nice").length;
+      const naughtyCount = classified.length - niceCount;
+      const joined = getJoined();
+      const missingAddrs = joined.filter((r) => r.street === "MISSING ADDRESS").length;
+      const inv = getInventoryHealth();
+      const shortages = inv.filter((i) => i.status_alert.startsWith("CRITICAL")).length;
+
+      // Sidebar badges
+      const ba = document.getElementById("badgeAddr");
+      ba.textContent = missingAddrs;
+      ba.className = `nav-badge ${missingAddrs ? "gold" : "mint"}`;
+      const bs = document.getElementById("badgeStock");
+      bs.textContent = shortages;
+      bs.className = `nav-badge ${shortages ? "red" : "mint"}`;
+
+      // KPIs
+      document.getElementById("kpi1").innerHTML = `<div class="kpi-label">Duplicates Cleaned</div><div class="kpi-val">${dupesRemoved}</div><div class="kpi-sub">${BASE_WISHES.length} raw → ${clean.length} clean</div>`;
+      document.getElementById("kpi2").innerHTML = `<div class="kpi-label">Nice Deliveries</div><div class="kpi-val">${niceCount}</div><div class="kpi-sub">Out of ${classified.length} children</div>`;
+      document.getElementById("kpi3").className = `col-3 card kpi ${missingAddrs ? "ruby" : "mint"}`;
+      document.getElementById("kpi3").innerHTML = `<div class="kpi-label">Missing Addresses</div><div class="kpi-val" style="color:${missingAddrs ? "#fda4af" : "#6ee7b7"}">${missingAddrs}</div><div class="kpi-sub">${missingAddrs ? "Lucas #107 unmapped" : "All matched"}</div>`;
+      document.getElementById("kpi4").className = `col-3 card kpi ${shortages ? "ruby" : "mint"}`;
+      document.getElementById("kpi4").innerHTML = `<div class="kpi-label">Critical Shortages</div><div class="kpi-val" style="color:${shortages ? "#fda4af" : "#6ee7b7"}">${shortages}</div><div class="kpi-sub">${shortages ? "Action required" : "Warehouse healthy"}</div>`;
+
+      // Donut Chart (SVG)
+      document.getElementById("donutThresholdBadge").textContent = `≥ ${state.niceThreshold}`;
+      const total = Math.max(1, classified.length);
+      const r = 54, circ = 2 * Math.PI * r;
+      const niceDash = (niceCount / total) * circ;
+      document.getElementById("donutChart").innerHTML = `
+        <svg width="140" height="140" viewBox="0 0 140 140" aria-label="Nice vs Naughty chart">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(244,63,94,0.35)" stroke-width="18"></circle>
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--mint)" stroke-width="18"
+            stroke-dasharray="${niceDash} ${circ}" transform="rotate(-90 70 70)" stroke-linecap="round"></circle>
+          <text x="70" y="66" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">${Math.round((niceCount / total) * 100)}%</text>
+          <text x="70" y="85" text-anchor="middle" fill="#8294b3" font-size="11" font-weight="700">NICE</text>
+        </svg>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--mint)"></span> Nice List: <strong>${niceCount}</strong></div>
+          <div class="legend-item"><span class="dot" style="background:var(--ruby)"></span> Naughty List: <strong>${naughtyCount}</strong></div>
+          <div class="legend-item"><span class="dot" style="background:var(--ice)"></span> Threshold: <strong>≥ ${state.niceThreshold}</strong></div>
+        </div>`;
+
+      document.getElementById("overviewStockChart").innerHTML = stockBarsHtml(inv);
+
+      // Pipeline Studio
+      const steps = getPipeSteps();
+      const s = steps[state.pipeStep];
+      document.getElementById("stepTabs").innerHTML = steps
+        .map((st, idx) => `<button class="step-pill ${idx === state.pipeStep ? "active" : ""}" data-pstep="${idx}">${st.label}</button>`)
+        .join("");
+      document.querySelectorAll("[data-pstep]").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.pipeStep = Number(b.dataset.pstep);
+          render();
+        })
+      );
+
+      const q = state.pipeSearch.trim().toLowerCase();
+      const filteredRaw = q
+        ? s.rawRows.filter((row) => row.some((cell) => String(cell).toLowerCase().includes(q)))
+        : s.rawRows;
+      lastPipeExport = { headers: s.headers, rows: filteredRaw };
+      lastPipeSql = s.sql;
+
+      document.getElementById("pipeTitle").textContent = s.title;
+      document.getElementById("pipeDesc").textContent = s.desc;
+      document.getElementById("pipeCount").textContent = `${filteredRaw.length} row${filteredRaw.length === 1 ? "" : "s"}`;
+      document.getElementById("pipeTable").innerHTML = tableHtml(s.headers, filteredRaw.map(s.fmt));
+      document.getElementById("pipeSql").innerHTML = highlightSql(s.sql);
+
+      // City Analytics
+      const cities = getCityCounts();
+      const maxCity = Math.max(1, ...cities.map((c) => c.total_gifts));
+      document.getElementById("cityBars").innerHTML = cities.length
+        ? cities
+            .map(
+              (c) => `
+            <div class="bar-row">
+              <span>${esc(c.city)}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${(c.total_gifts / maxCity) * 100}%; background:${c.city === "UNKNOWN" ? "var(--gold)" : "linear-gradient(90deg, var(--ice), #818cf8)"};"></div></div>
+              <strong>${c.total_gifts}</strong>
+            </div>`
+            )
+            .join("")
+        : `<p style="color:var(--muted); font-size:0.86rem;">No deliveries match the current Nice Score threshold.</p>`;
+      document.getElementById("cityTable").innerHTML = tableHtml(
+        ["city", "total_gifts"],
+        cities.map((c) => [c.city === "UNKNOWN" ? `<span class="badge gold">${esc(c.city)}</span>` : esc(c.city), `<strong>${c.total_gifts}</strong>`])
+      );
+      document.getElementById("manifestTable").innerHTML = tableHtml(
+        ["child_id", "child_name", "gift_name", "street", "city"],
+        joined.map((r) => [
+          r.child_id, esc(r.child_name), esc(r.gift_name),
+          r.street === "MISSING ADDRESS" ? `<span class="badge ruby">${esc(r.street)}</span>` : esc(r.street),
+          r.city === "UNKNOWN" ? `<span class="badge gold">${esc(r.city)}</span>` : esc(r.city)
+        ])
+      );
+
+      // Inventory Control
+      document.getElementById("invTable").innerHTML = tableHtml(
+        ["gift_name", "gifts_needed", "stock_qty", "stock_balance", "status_alert"],
+        inv.map((r) => {
+          const cls = r.status_alert.startsWith("CRITICAL") ? "ruby" : r.status_alert.startsWith("WARNING") ? "gold" : "mint";
+          return [esc(r.gift_name), r.gifts_needed, r.stock_qty, r.stock_balance, `<span class="badge ${cls}">${esc(r.status_alert)}</span>`];
+        })
+      );
+      document.getElementById("invStockChart").innerHTML = stockBarsHtml(inv);
+      document.getElementById("fixSql").innerHTML = highlightSql(
+        `USE santa_db;\n\n-- Safely add Lucas (#107) if missing\nINSERT IGNORE INTO addresses (child_id, street, city)\nVALUES (107, '33 Snow Rd', 'London');\n\n-- Set Bicycle warehouse stock\nUPDATE inventory\nSET stock_qty = ${state.bikeStock}\nWHERE gift_name = 'Bicycle';`
+      );
+
+      // 2027 Goals
+      const postponed = [...state.goals]
+        .filter((g) => g.status === "postponed")
+        .sort((a, b) => b.times_postponed - a.times_postponed);
+      const winner = postponed[0];
+      document.getElementById("goalWinner").innerHTML = winner
+        ? `<div><div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#fcd34d; font-weight:800;">#1 Postponed Skill for 2027</div><div style="font-size:1.5rem; font-weight:800;">${esc(winner.skill)}</div></div><span class="badge gold" style="font-size:0.84rem; padding:6px 13px;">Postponed ${winner.times_postponed}×</span>`
+        : `<div><div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#6ee7b7; font-weight:800;">Status</div><div style="font-size:1.4rem; font-weight:800;">Zero postponed goals!</div></div>`;
+
+      document.getElementById("goalsTable").innerHTML = tableHtml(
+        ["skill", "status", "times_postponed", "action"],
+        state.goals.map((g) => [
+          esc(g.skill),
+          `<span class="badge ${g.status === "completed" ? "mint" : g.status === "in_progress" ? "ice" : "gold"}">${esc(g.status)}</span>`,
+          g.times_postponed,
+          `<button class="btn btn-danger-sm" data-del="${g.id}">Remove</button>`
+        ])
+      );
+      document.querySelectorAll("[data-del]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const id = Number(b.dataset.del);
+          state.goals = state.goals.filter((g) => g.id !== id);
+          render();
+        })
+      );
+      document.getElementById("goalsSql").innerHTML = highlightSql(
+        `SELECT skill, times_postponed\nFROM my_2027_goals\nWHERE status = 'postponed'\nORDER BY times_postponed DESC\nLIMIT 1;\n\n-- Top row: ${winner ? `${winner.skill} (${winner.times_postponed})` : "0 rows"}`
+      );
+    }
+
+    // Guided Tour
+    const TOUR = [
+      { view: "overview", target: "heroSpot", title: "Command Center Hero", text: "Start here for a live summary of Santa's wish-list pipeline powered by santa_db." },
+      { view: "overview", target: "simBox", title: "Live SQL Simulator", text: "Drag the Nice Score or Bicycle Stock sliders and toggle Lucas's address to see every chart react instantly." },
+      { view: "pipeline", target: "view-pipeline", title: "Pipeline Studio", text: "Step through DISTINCT, CASE WHEN, LEFT JOIN, GROUP BY, and Inventory Alerts with live search and CSV export." },
+      { view: "goals", target: "view-goals", title: "2027 Goals Explorer", text: "Add or remove your own skills and run the reflection query live." }
+    ];
+
+    function clearSpots() {
+      document.querySelectorAll(".spotlight").forEach((el) => el.classList.remove("spotlight"));
+    }
+    function goTour(idx) {
+      clearSpots();
+      if (idx < 0 || idx >= TOUR.length) {
+        state.tourIdx = -1;
+        document.getElementById("tourCard").classList.remove("show");
+        return;
+      }
+      state.tourIdx = idx;
+      const t = TOUR[idx];
+      state.view = t.view;
+      render();
+      const el = document.getElementById(t.target);
+      if (el) {
+        el.classList.add("spotlight");
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      document.getElementById("tourLabel").textContent = `Highlight ${idx + 1} of ${TOUR.length}`;
+      document.getElementById("tourTitle").textContent = t.title;
+      document.getElementById("tourText").textContent = t.text;
+      document.getElementById("tourPrev").style.visibility = idx === 0 ? "hidden" : "visible";
+      document.getElementById("tourNext").textContent = idx === TOUR.length - 1 ? "Finish" : "Next";
+      document.getElementById("tourCard").classList.add("show");
+    }
+
+    // Wire events
+    document.querySelectorAll(".nav-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.view = b.dataset.view;
+        render();
+      })
+    );
+    document.querySelectorAll("[data-jump]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.view = b.dataset.jump;
+        render();
+      })
+    );
+    document.getElementById("scoreSlider").addEventListener("input", (e) => {
+      state.niceThreshold = Number(e.target.value);
+      render();
+    });
+    document.getElementById("bikeSlider").addEventListener("input", (e) => {
+      state.bikeStock = Number(e.target.value);
+      render();
+    });
+    document.getElementById("addrToggle").addEventListener("change", (e) => {
+      state.hasLucasAddr = e.target.checked;
+      render();
+    });
+    document.getElementById("quickFixBtn").addEventListener("click", () => {
+      state.hasLucasAddr = true;
+      state.bikeStock = 3;
+      state.niceThreshold = 70;
+      render();
+      showToast("Applied fixes: Lucas added + Bicycles restocked to 3");
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.hasLucasAddr = false;
+      state.bikeStock = 1;
+      state.niceThreshold = 70;
+      state.pipeSearch = "";
+      document.getElementById("pipeSearch").value = "";
+      render();
+      showToast("Simulator reset to original data");
+    });
+    document.getElementById("pipeSearch").addEventListener("input", (e) => {
+      state.pipeSearch = e.target.value;
+      render();
+    });
+    document.getElementById("copyPipeSql").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(lastPipeSql);
+        showToast("SQL copied to clipboard");
+      } catch {
+        showToast("Select text inside SQL box to copy");
+      }
+    });
+    document.getElementById("exportPipeBtn").addEventListener("click", () => {
+      exportCsv(`santa_step_${state.pipeStep + 1}.csv`, lastPipeExport.headers, lastPipeExport.rows);
+    });
+    document.getElementById("exportCityBtn").addEventListener("click", () => {
+      exportCsv("santa_cities.csv", ["city", "total_gifts"], getCityCounts().map((c) => [c.city, c.total_gifts]));
+    });
+    document.getElementById("exportInvBtn").addEventListener("click", () => {
+      exportCsv(
+        "santa_inventory.csv",
+        ["gift_name", "gifts_needed", "stock_qty", "stock_balance", "status_alert"],
+        getInventoryHealth().map((r) => [r.gift_name, r.gifts_needed, r.stock_qty, r.stock_balance, r.status_alert])
+      );
+    });
+    document.getElementById("goalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const skill = document.getElementById("goalSkill").value.trim();
+      const status = document.getElementById("goalStatus").value;
+      const times_postponed = Math.max(0, Number(document.getElementById("goalCount").value) || 0);
+      if (!skill) return;
+      const nextId = state.goals.reduce((m, g) => Math.max(m, g.id), 0) + 1;
+      state.goals.push({ id: nextId, skill, status, times_postponed });
+      document.getElementById("goalSkill").value = "";
+      render();
+      showToast(`Added "${skill}" to 2027 goals`);
+    });
+
+    const modal = document.getElementById("introModal");
+    document.getElementById("openIntroBtn").addEventListener("click", () => modal.classList.remove("hidden"));
+    document.getElementById("closeIntroBtn").addEventListener("click", () => modal.classList.add("hidden"));
+    document.getElementById("introTourBtn").addEventListener("click", () => {
+      modal.classList.add("hidden");
+      goTour(0);
+    });
+    document.getElementById("startTourBtn").addEventListener("click", () => {
+      modal.classList.add("hidden");
+      goTour(0);
+    });
+    document.getElementById("tourClose").addEventListener("click", () => goTour(-1));
+    document.getElementById("tourPrev").addEventListener("click", () => goTour(state.tourIdx - 1));
+    document.getElementById("tourNext").addEventListener("click", () => goTour(state.tourIdx + 1));
+
+    render();
+  </script>
+</body>
+</html>
