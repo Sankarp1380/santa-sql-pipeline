@@ -1,4 +1,17 @@
 # Santa SQL Pipeline 🎅
+## Workflow
+
+```mermaid
+flowchart LR
+    A["Raw Wish Lists\n(with duplicates)"] --> B["Data Cleaning\nDISTINCT"]
+    C["Behavior Log\n(nice scores)"] --> D["Classify Kids\nCASE WHEN"]
+    E["Addresses\n(missing rows)"] --> F["Match Data\nJOIN / LEFT JOIN"]
+    B --> F
+    D --> F
+    F --> G["Count by City\nGROUP BY"]
+    F --> H["Inventory Check\nDashboard Alert"]
+    H --> I["Fix Data\nUPDATE & INSERT IGNORE"]
+```
 
 A beginner MySQL Workbench project practicing core SQL concepts:
 - **Data cleaning:** `DISTINCT`
